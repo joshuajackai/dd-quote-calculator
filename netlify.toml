@@ -1,0 +1,39 @@
+functionsDirectory = "/Users/marketing/Developer/dd-quote-calculator/netlify/functions"
+functionsDirectoryOrigin = "config-v1"
+headersOrigin = "config"
+plugins = []
+redirects = []
+
+[build]
+publish = "/Users/marketing/Developer/dd-quote-calculator/public"
+publishOrigin = "config"
+base = "/Users/marketing/Developer/dd-quote-calculator"
+functions = "/Users/marketing/Developer/dd-quote-calculator/netlify/functions"
+
+  [build.environment]
+
+  [build.processing]
+
+    [build.processing.css]
+
+    [build.processing.html]
+
+    [build.processing.images]
+
+    [build.processing.js]
+
+  [build.services]
+
+[functions]
+
+  [functions."*"]
+  node_bundler = "esbuild"
+
+[[headers]]
+for = "/*"
+
+  [headers.values]
+  Content-Security-Policy = "frame-ancestors 'self' https://demanddesigner.com https://*.demanddesigner.com https://*.framer.app https://*.framer.website"
+  X-Robots-Tag = "noindex, nofollow"
+  Referrer-Policy = "strict-origin-when-cross-origin"
+  X-Content-Type-Options = "nosniff"

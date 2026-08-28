@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=ai-legible&utm_source=comment&utm_medium=referral&utm_id=c5b88113-9f63-4c7e-b911-ff19db27d450
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="hosting-provider" content="Netlify">
+<meta name="netlify-deploy" content="https://netlify.new/?utm_campaign=ai-legible&amp;utm_source=meta&amp;utm_medium=referral&amp;utm_id=c5b88113-9f63-4c7e-b911-ff19db27d450">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Quote — Demand Designer</title>
+<style>
+  :root{
+    --bg:#0A0A0A; --surface:#131313; --surface-2:#1B1B1B; --line:#2A2A2A;
+    --ink:#F5F4F1; --ink-dim:#9B9B96; --ink-faint:#6A6A66;
+    --accent:#F45A1B; --accent-ink:#0A0A0A; --ok:#4ADE80;
+    --radius:14px; --maxw:1120px;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  /* Author display rules (.btn, .card) outrank the UA [hidden] rule, so
+     el.hidden = true silently does nothing. Make hidden actually hide. */
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:32px 20px 72px}
+  h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.02em;font-weight:650}
+  h1{font-size:clamp(28px,4.4vw,44px)}
+  h2{font-size:clamp(20px,2.6vw,26px)}
+  p{margin:0}
+  .lede{color:var(--ink-dim);max-width:62ch;margin-top:12px;font-size:16.5px}
+
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .eyebrow::before{content:'';width:22px;height:2px;background:var(--accent)}
+
+  /* ---- step scaffolding ---- */
+  .step{margin-top:44px;scroll-margin-top:20px}
+  .step[hidden]{display:none}
+  .step-head{display:flex;align-items:baseline;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .step-num{font-size:12px;font-weight:700;color:var(--ink-faint);letter-spacing:.1em}
+
+  /* ---- segmented control ---- */
+  .seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);
+       border-radius:999px;padding:4px;gap:4px}
+  .seg button{appearance:none;background:none;border:0;color:var(--ink-dim);font:inherit;
+    font-weight:600;font-size:14.5px;padding:9px 20px;border-radius:999px;cursor:pointer;
+    transition:.16s}
+  .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+  .seg button:hover:not([aria-pressed=true]){color:var(--ink)}
+
+  /* ---- service cards ---- */
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(258px,1fr))}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.16s;
+    display:flex;flex-direction:column;gap:7px;position:relative}
+  .card:hover{border-color:#3E3E3E;background:var(--surface-2)}
+  .card[aria-pressed=true]{border-color:var(--accent);background:var(--surface-2)}
+  .card[aria-pressed=true]::after{content:'';position:absolute;inset:0;border-radius:var(--radius);
+    box-shadow:inset 0 0 0 1px var(--accent);pointer-events:none}
+  .card h3{font-size:16.5px}
+  .card .tm{font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+  .card p{font-size:13.5px;color:var(--ink-dim);line-height:1.5}
+
+  /* ---- configurator layout ---- */
+  .cfg{display:grid;gap:24px;grid-template-columns:1fr 340px;align-items:start}
+  @media(max-width:900px){.cfg{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 22px}
+  .field{padding:18px 0;border-bottom:1px solid var(--line)}
+  .field:last-child{border-bottom:0}
+  .field-top{display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .field-label{font-weight:600;font-size:15px}
+  .field-help{font-size:13px;color:var(--ink-faint);margin-top:5px;max-width:52ch;line-height:1.45}
+  /* Per-line price, revealed only after the gate is passed. */
+  /* "What this does" disclosure under each option. */
+  .why{margin-top:10px}
+  .why summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    font-size:12.5px;font-weight:600;color:var(--ink-dim);list-style:none;
+    padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+    transition:.14s;user-select:none;min-height:28px}
+  .why summary::-webkit-details-marker{display:none}
+  .why summary::after{content:'+';font-size:14px;line-height:1;color:var(--ink-faint)}
+  .why[open] summary::after{content:'−'}
+  .why summary:hover{color:var(--ink);border-color:#3E3E3E}
+  .why p{margin:11px 0 2px;font-size:13.5px;line-height:1.6;color:var(--ink-dim);
+    max-width:62ch;border-left:2px solid var(--accent);padding-left:13px}
+  .fprice{display:inline-block;margin-left:9px;font-size:13px;font-weight:650;
+    color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .fprice.zero{color:var(--ink-faint);font-weight:500}
+  .live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ok);
+    font-weight:600;letter-spacing:.02em}
+  .live::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 0 0 rgba(74,222,128,.6);animation:pulse 2.2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .rail.busy{opacity:.62;transition:opacity .12s}
+  .amt{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .breakdown li.adjust .lbl,.breakdown li.discount .lbl{color:var(--ink-dim)}
+  .breakdown li.discount .amt{color:var(--ok)}
+  .breakdown li.total-row{border-top:1px solid var(--line);border-bottom:0;
+    margin-top:4px;padding-top:12px;color:var(--ink);font-weight:700}
+
+  /* counter */
+  .counter{display:inline-flex;align-items:center;background:var(--bg);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+  .counter button{appearance:none;background:none;border:0;color:var(--ink-dim);
+    width:38px;height:38px;font-size:19px;cursor:pointer;line-height:1;transition:.14s}
+  .counter button:hover:not(:disabled){background:var(--surface-2);color:var(--ink)}
+  .counter button:disabled{opacity:.28;cursor:not-allowed}
+  .counter input{width:52px;height:38px;background:none;border:0;color:var(--ink);
+    text-align:center;font:inherit;font-weight:650;font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield}
+  .counter input::-webkit-outer-spin-button,.counter input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+  /* switch */
+  /* 46x44 hit area, 46x27 visual — comfortable on touch without looking chunky. */
+  .switch{position:relative;width:46px;height:44px;flex:none;cursor:pointer;
+    display:flex;align-items:center}
+  .switch input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .switch span{position:absolute;top:50%;transform:translateY(-50%);left:0;width:46px;height:27px;
+    background:var(--surface-2);border:1px solid var(--line);
+    border-radius:999px;transition:background .18s,border-color .18s;pointer-events:none}
+  .switch span::after{content:'';position:absolute;top:3px;left:3px;width:19px;height:19px;
+    border-radius:50%;background:var(--ink-faint);transition:.18s}
+  .switch input:checked + span{background:var(--accent);border-color:var(--accent)}
+  .switch input:checked + span::after{transform:translateX(19px);background:var(--accent-ink)}
+  .switch input:focus-visible + span{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* pills */
+  .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .pill{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 14px;
+    font-size:13.5px;font-weight:550;color:var(--ink-dim);cursor:pointer;transition:.14s;font-family:inherit}
+  .pill:hover{color:var(--ink);border-color:#3E3E3E}
+  .pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+  /* ---- summary rail ---- */
+  .rail{position:sticky;top:20px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px}
+  .rail h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint);
+    font-weight:700;margin-bottom:14px}
+  .scope{list-style:none;margin:0;padding:0;font-size:14px}
+  .scope li{display:flex;justify-content:space-between;gap:14px;padding:7px 0;color:var(--ink-dim);
+    border-bottom:1px solid var(--line)}
+  .scope li:last-child{border-bottom:0}
+  /* Must be allowed to shrink: long option labels ("Catalog, 26 to 150
+     products") overflow a 320px viewport when this is flex:none. */
+  .scope li b{color:var(--ink);font-weight:600;text-align:right;
+    flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+  .scope-empty{color:var(--ink-faint);font-size:14px}
+
+  /* ---- gate ---- */
+  .gate{margin-top:20px;padding-top:20px;border-top:1px dashed var(--line)}
+  .gate label{display:block;font-size:13px;color:var(--ink-dim);margin-bottom:7px;font-weight:550}
+  .input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;color:var(--ink);font:inherit;font-size:15px;transition:.14s}
+  .input:focus{outline:none;border-color:var(--accent)}
+  .input::placeholder{color:var(--ink-faint)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;
+    padding:14px 20px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+    margin-top:12px;transition:.16s}
+  .btn:hover:not(:disabled){filter:brightness(1.09)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost:hover{border-color:var(--ink);background:var(--surface-2)}
+  .fineprint{font-size:12px;color:var(--ink-faint);margin-top:10px;line-height:1.5}
+  .err{color:#F87171;font-size:13px;margin-top:9px}
+
+  /* ---- reveal ---- */
+  .price-hero{text-align:center;padding:8px 0 20px}
+  .price-num{font-size:clamp(40px,7vw,58px);font-weight:700;letter-spacing:-.035em;
+    font-variant-numeric:tabular-nums;line-height:1}
+  .price-sub{color:var(--ink-dim);font-size:14.5px;margin-top:9px}
+  .breakdown{list-style:none;margin:0;padding:0;font-size:14px}
+  .breakdown li{display:flex;justify-content:space-between;gap:14px;padding:9px 0;
+    border-bottom:1px solid var(--line);color:var(--ink-dim)}
+  .breakdown li:last-child{border-bottom:0}
+  .breakdown .lbl{color:var(--ink)}
+  .breakdown .dtl{display:block;font-size:12px;color:var(--ink-faint);margin-top:2px}
+  .paybox{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;
+    padding:18px;margin-top:18px}
+  .payrow{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:5px 0}
+  .payrow.due{font-weight:700;font-size:17px;color:var(--ink);
+    border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+  .badge{display:inline-block;background:rgba(244,90,27,.13);color:var(--accent);
+    border-radius:6px;padding:4px 9px;font-size:11.5px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;margin-bottom:12px}
+  .muted{color:var(--ink-dim);font-size:14px}
+  .spinner{width:15px;height:15px;border:2px solid rgba(0,0,0,.28);border-top-color:currentColor;
+    border-radius:50%;animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="eyebrow">Demand Designer</span>
+    <h1>Build your quote.</h1>
+    <p class="lede">Configure exactly what you need and get a real number, not a
+      &ldquo;starting from&rdquo; range. Priced on the actual hours the work takes,
+      measured across every project I have shipped this year.</p>
+  </header>
+
+  <!-- STEP 1 -->
+  <section class="step" id="step-mode">
+    <div class="step-head"><span class="step-num">01</span><h2>How do you want to work together?</h2></div>
+    <div class="seg" role="group" aria-label="Engagement type">
+      <button type="button" data-mode="project"  aria-pressed="true">One-off project</button>
+      <button type="button" data-mode="retainer" aria-pressed="false">Monthly retainer</button>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="step" id="step-service">
+    <div class="step-head"><span class="step-num">02</span><h2>Pick your service</h2></div>
+    <div class="grid" id="service-grid"></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="step" id="step-config" hidden>
+    <div class="step-head"><span class="step-num">03</span><h2 id="config-title">Configure the scope</h2></div>
+    <div class="cfg">
+      <div class="panel" id="fields"></div>
+      <aside class="rail">
+        <h3>Your scope</h3>
+        <ul class="scope" id="scope-list"></ul>
+        <p class="scope-empty" id="scope-empty">Adjust the options to build your scope.</p>
+
+        <div class="gate" id="gate">
+          <label for="email">Where should I send the quote?</label>
+          <input class="input" type="email" id="email" placeholder="you@company.com"
+                 autocomplete="email" inputmode="email">
+          <input class="input" type="text" id="company" placeholder="Company name"
+                 autocomplete="organization" required style="margin-top:9px">
+          <button class="btn" id="reveal-btn" type="button">Show my price</button>
+          <p class="fineprint">Your quote is calculated and emailed to you. No newsletter,
+            no drip sequence, no call unless you ask for one.</p>
+          <p class="err" id="gate-err" hidden></p>
+        </div>
+
+        <div class="gate" id="live-note" hidden>
+          <div class="live">Live pricing on</div>
+          <p class="fineprint" style="margin-top:9px">Change anything above and your
+            quote updates as you go. Every line is priced separately.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="step" id="step-quote" hidden>
+    <div class="step-head"><span class="step-num">04</span><h2>Your quote</h2></div>
+    <div class="cfg">
+      <div class="panel" style="padding:22px">
+        <span class="badge" id="quote-badge"></span>
+        <div class="price-hero">
+          <div class="price-num" id="price-num"></div>
+          <div class="price-sub" id="price-sub"></div>
+        </div>
+        <ul class="breakdown" id="breakdown"></ul>
+        <p class="fineprint" id="adjust-note"></p>
+      </div>
+      <aside class="rail">
+        <h3>Payment terms</h3>
+        <div class="paybox">
+          <div id="payrows"></div>
+          <p class="fineprint" id="pay-note" style="margin-top:12px"></p>
+        </div>
+        <button class="btn" id="pay-btn" type="button">Continue to payment</button>
+        <button class="btn ghost" id="call-btn" type="button" hidden>Book a call instead</button>
+        <button class="btn ghost" id="back-btn" type="button">Change the scope</button>
+        <p class="err" id="pay-err" hidden></p>
+        <p class="fineprint">Payments are processed by Square. Your card details never
+          touch this page or my systems.</p>
+      </aside>
+    </div>
+  </section>
+
+</div>
+
+<script type="module">
+const API = window.DD_API_BASE || '/.netlify/functions';
+const $  = (s) => document.querySelector(s);
+const el = (t, a = {}, ...kids) => {
+  const n = document.createElement(t);
+  for (const [k, v] of Object.entries(a)) {
+    if (v === null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : String(k));
+  return n;
+};
+
+let SCHEMA = null, mode = 'project', service = null;
+const values = {};
+let quote = null, quoteToken = null;
+let unlocked = false;          // true once email+company given; enables live pricing
+let repriceTimer = null;
+let repriceSeq = 0;            // guards against out-of-order responses
+
+/* ---------- boot ---------- */
+try {
+  const r = await fetch(`${API}/schema`);
+  if (!r.ok) throw new Error(r.status);
+  SCHEMA = await r.json();
+} catch {
+  $('#service-grid').append(el('p', { class: 'muted' },
+    'The quote engine is not reachable right now. Email joshua@demanddesigner.com and I will price it by hand.'));
+}
+if (SCHEMA) renderServices();
+
+/* ---------- step 1 ---------- */
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach((x) =>
+    x.setAttribute('aria-pressed', String(x === b)));
+  service = null;
+  $('#step-config').hidden = true;
+  $('#step-quote').hidden = true;
+  renderServices();
+}));
+
+function servicesFor() { return mode === 'project' ? SCHEMA.projects : SCHEMA.retainers; }
+
+function renderServices() {
+  const g = $('#service-grid'); g.replaceChildren();
+  for (const s of servicesFor()) {
+    g.append(el('button', {
+      class: 'card', type: 'button', 'aria-pressed': String(service?.id === s.id),
+      onclick: () => selectService(s),
+    },
+      s.trademark ? el('span', { class: 'tm' }, s.trademark) : null,
+      el('h3', {}, s.name),
+      el('p', {}, s.blurb)));
+  }
+}
+
+/* ---------- step 2 → 3 ---------- */
+function selectService(s) {
+  service = s;
+  for (const k of Object.keys(values)) delete values[k];
+  for (const f of s.fields) {
+    if (f.type === 'counter') values[f.id] = f.default;
+    else if (f.type === 'toggle') values[f.id] = false;
+    else values[f.id] = (f.options.find((o) => o.default) || f.options[0]).value;
+  }
+  if (s.mode === 'retainer') {
+    values.commitment = (SCHEMA.commitments.find((c) => c.default) || SCHEMA.commitments[0]).value;
+  }
+  unlocked = false;
+  $('#gate').hidden = false;
+  $('#live-note').hidden = true;
+  renderServices();
+  $('#config-title').textContent = `Configure ${s.name}`;
+  renderFields();
+  $('#step-config').hidden = false;
+  $('#step-quote').hidden = true;
+  resetGate();
+  $('#step-config').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Collapsible "what this does" copy. Native <details> so it works without JS
+    and is reachable by keyboard and screen readers for free. */
+function whyBlock(text) {
+  const d = el('details', { class: 'why' },
+    el('summary', {}, 'What this does'),
+    el('p', {}, text));
+  d.addEventListener('toggle', measure); // keep the Framer iframe height honest
+  return d;
+}
+
+function renderFields() {
+  const box = $('#fields'); box.replaceChildren();
+
+  for (const f of service.fields) {
+    const wrap = el('div', { class: 'field', 'data-field': f.id });
+    const top  = el('div', { class: 'field-top' });
+    const left = el('div', {}, el('div', { class: 'field-label' }, f.label));
+    if (f.help) left.append(el('div', { class: 'field-help' }, f.help));
+    top.append(left);
+
+    if (f.type === 'counter') {
+      const input = el('input', { type: 'number', value: values[f.id],
+        min: f.min, max: f.max, 'aria-label': f.label });
+      const set = (v) => {
+        values[f.id] = Math.min(f.max, Math.max(f.min, Number.isFinite(+v) ? Math.round(+v) : f.default));
+        input.value = values[f.id];
+        dec.disabled = values[f.id] <= f.min; inc.disabled = values[f.id] >= f.max;
+        onChange();
+      };
+      const dec = el('button', { type: 'button', 'aria-label': `Decrease ${f.label}`, onclick: () => set(values[f.id] - 1) }, '−');
+      const inc = el('button', { type: 'button', 'aria-label': `Increase ${f.label}`, onclick: () => set(values[f.id] + 1) }, '+');
+      input.addEventListener('change', () => set(input.value));
+      dec.disabled = values[f.id] <= f.min; inc.disabled = values[f.id] >= f.max;
+      top.append(el('div', { class: 'counter' }, dec, input, inc));
+      wrap.append(top);
+
+    } else if (f.type === 'toggle') {
+      const cb = el('input', { type: 'checkbox', 'aria-label': f.label });
+      cb.checked = !!values[f.id];
+      cb.addEventListener('change', () => { values[f.id] = cb.checked; onChange(); });
+      top.append(el('label', { class: 'switch' }, cb, el('span', {})));
+      wrap.append(top);
+
+    } else {
+      wrap.append(top);
+      const pills = el('div', { class: 'pills' });
+      for (const o of f.options) {
+        pills.append(el('button', {
+          class: 'pill', type: 'button', 'aria-pressed': String(values[f.id] === o.value),
+          onclick: () => {
+            values[f.id] = o.value;
+            pills.querySelectorAll('.pill').forEach((p, i) =>
+              p.setAttribute('aria-pressed', String(f.options[i].value === o.value)));
+            onChange();
+          },
+        }, o.label));
+      }
+      wrap.append(pills);
+    }
+    if (f.why) wrap.append(whyBlock(f.why));
+    box.append(wrap);
+  }
+
+  if (service.mode === 'retainer') {
+    const wrap = el('div', { class: 'field' });
+    wrap.append(el('div', { class: 'field-top' },
+      el('div', {},
+        el('div', { class: 'field-label' }, 'Commitment'),
+        el('div', { class: 'field-help' }, 'Longer terms cost less per month, because they let me plan capacity.'))));
+    const pills = el('div', { class: 'pills' });
+    for (const c of SCHEMA.commitments) {
+      pills.append(el('button', {
+        class: 'pill', type: 'button', 'aria-pressed': String(values.commitment === c.value),
+        title: c.note,
+        onclick: () => {
+          values.commitment = c.value;
+          pills.querySelectorAll('.pill').forEach((p, i) =>
+            p.setAttribute('aria-pressed', String(SCHEMA.commitments[i].value === c.value)));
+          onChange();
+        },
+      }, c.label));
+    }
+    wrap.append(pills);
+    box.append(wrap);
+  }
+  onChange();
+}
+
+/* ---------- scope summary (no prices — that is the gate) ---------- */
+function onChange() {
+  if (unlocked) scheduleReprice(); else resetGate();
+  const list = $('#scope-list'); list.replaceChildren();
+  const rows = [];
+  for (const f of service.fields) {
+    const v = values[f.id];
+    if (f.type === 'counter' && v > 0) rows.push([f.label, v]);
+    else if (f.type === 'toggle' && v)  rows.push([f.label, 'Included']);
+    else if (f.type === 'select') {
+      const o = f.options.find((x) => x.value === v);
+      if (o) rows.push([f.label, o.label]);
+    }
+  }
+  if (service.mode === 'retainer') {
+    const c = SCHEMA.commitments.find((x) => x.value === values.commitment);
+    if (c) rows.push(['Commitment', c.label]);
+  }
+  for (const [k, v] of rows) list.append(el('li', {}, el('span', {}, k), el('b', {}, v)));
+  $('#scope-empty').hidden = rows.length > 0;
+  measure();
+}
+
+/* ---------- live re-pricing -------------------------------------------------
+   Pricing stays on the server: shipping the rate card to the browser to avoid
+   a round trip would hand the whole thing to anyone who opens devtools. The
+   debounce keeps a counter held down from firing a request per click. */
+function scheduleReprice() {
+  clearTimeout(repriceTimer);
+  $('#step-quote').classList.add('repricing');
+  document.querySelectorAll('#step-quote .rail').forEach((r) => r.classList.add('busy'));
+  repriceTimer = setTimeout(reprice, 350);
+}
+
+async function reprice() {
+  // Rapid edits fire overlapping requests. Without this guard a slower earlier
+  // response can land last and leave the price showing an older scope than the
+  // controls do — which is how someone ends up paying against a stale quote.
+  const seq = ++repriceSeq;
+  try {
+    const data = await requestQuote({ silent: true });
+    if (seq !== repriceSeq) return;          // a newer edit already won
+    quote = data.quote; quoteToken = data.token;
+    renderQuote();
+  } catch (e) {
+    if (seq !== repriceSeq) return;
+    console.warn('reprice failed:', e.message);
+  } finally {
+    if (seq === repriceSeq) {
+      document.querySelectorAll('#step-quote .rail').forEach((r) => r.classList.remove('busy'));
+      $('#step-quote').classList.remove('repricing');
+    }
+  }
+}
+
+async function requestQuote({ silent = false } = {}) {
+  const r = await fetch(`${API}/quote`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      serviceId: service.id, values,
+      email: $('#email').value.trim(),
+      company: $('#company').value.trim(),
+      token: silent ? quoteToken : undefined,
+    }),
+  });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'Could not calculate your quote.');
+  return data;
+}
+
+/* Paint each configurator row with what that line costs. */
+function paintFieldPrices() {
+  const fp = quote?.fieldPrices || {};
+  for (const f of service.fields) {
+    const row = document.querySelector(`[data-field="${f.id}"] .field-label`);
+    if (!row) continue;
+    let tag = row.querySelector('.fprice');
+    const amount = fp[f.id];
+    if (!unlocked || amount === undefined || amount === null) { if (tag) tag.remove(); continue; }
+    if (!tag) { tag = el('span', { class: 'fprice' }); row.append(tag); }
+    tag.textContent = amount > 0 ? `+${money(amount)}` : money(0);
+    tag.classList.toggle('zero', !(amount > 0));
+  }
+}
+
+function resetGate() {
+  quote = null; quoteToken = null;
+  $('#gate-err').hidden = true;
+  $('#step-quote').hidden = true;
+}
+
+/* ---------- step 3 → 4 : email gate ---------- */
+$('#reveal-btn').addEventListener('click', async () => {
+  const email = $('#email').value.trim();
+  const company = $('#company').value.trim();
+  const err = $('#gate-err');
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    err.textContent = 'Please enter a valid email address.'; err.hidden = false; $('#email').focus(); return;
+  }
+  if (company.length < 2) {
+    err.textContent = 'Please enter your company name.'; err.hidden = false; $('#company').focus(); return;
+  }
+  err.hidden = true;
+
+  const btn = $('#reveal-btn');
+  btn.disabled = true; btn.replaceChildren(el('span', { class: 'spinner' }), 'Calculating');
+  try {
+    const data = await requestQuote();
+    quote = data.quote; quoteToken = data.token;
+    unlocked = true;
+    $('#gate').hidden = true;
+    $('#live-note').hidden = false;
+    renderQuote({ scroll: true });
+  } catch (e) {
+    err.textContent = e.message; err.hidden = false;
+  } finally {
+    btn.disabled = false; btn.replaceChildren('Show my price');
+  }
+});
+
+/* ---------- step 4 ---------- */
+const money = (n) => new Intl.NumberFormat('en-US',
+  { style: 'currency', currency: quote?.currency || 'USD', maximumFractionDigits: 0 }).format(n);
+
+function renderQuote({ scroll = false } = {}) {
+  const isRetainer = quote.mode === 'retainer';
+  $('#quote-badge').textContent = quote.trademark || quote.serviceName;
+  $('#price-num').textContent = money(quote.total);
+  $('#price-sub').textContent = isRetainer
+    ? `per month · ${quote.commitment.label.toLowerCase()}`
+    : 'total project investment';
+
+  // Every line carries its own amount, and they sum exactly to the total —
+  // multipliers, surcharges, floors and rounding included, so the column adds up.
+  const bd = $('#breakdown'); bd.replaceChildren();
+  for (const l of quote.lines) {
+    const detail = [l.detail, l.hours != null ? `${l.hours}h` : null].filter(Boolean).join(' · ');
+    bd.append(el('li', { class: l.kind },
+      el('span', { class: 'lbl' }, l.label, detail ? el('span', { class: 'dtl' }, detail) : null),
+      el('b', { class: 'amt' }, (l.amount < 0 ? '-' : '') + money(Math.abs(l.amount)))));
+  }
+  bd.append(el('li', { class: 'total-row' },
+    el('span', { class: 'lbl' }, isRetainer ? 'Monthly total' : 'Project total',
+      el('span', { class: 'dtl' }, `${quote.hours}h${isRetainer ? ' per month' : ' estimated'}`)),
+    el('b', { class: 'amt' }, money(quote.total))));
+
+  $('#adjust-note').textContent = quote.flooredBy === 'monthly'
+    ? 'This scope falls under the minimum monthly engagement, so the floor applies.'
+    : '';
+
+  const rows = $('#payrows'); rows.replaceChildren();
+  const p = quote.payment;
+  if (isRetainer) {
+    rows.append(row('Monthly', money(p.recurring)));
+    rows.append(row('Term', quote.commitment.label));
+    rows.append(row('Due today', money(p.dueNow), true));
+    $('#pay-note').textContent = p.note;
+    $('#pay-btn').textContent = 'Start this retainer';
+  } else {
+    rows.append(row('Project total', money(quote.total)));
+    if (p.type === 'deposit') {
+      rows.append(row('On delivery', money(p.balance)));
+      rows.append(row('Due today (50%)', money(p.dueNow), true));
+    } else {
+      rows.append(row('Due today (100%)', money(p.dueNow), true));
+    }
+    $('#pay-note').textContent = p.note;
+    $('#pay-btn').textContent = `Pay ${money(p.dueNow)} and book my kickoff`;
+  }
+
+  const big = !quote.instantCheckout;
+  $('#pay-btn').hidden = big;
+  $('#pay-btn').disabled = false;
+  $('#back-btn').hidden = false;
+  $('#back-btn').textContent = 'Change the scope';
+  $('#pay-err').hidden = true;
+  $('#call-btn').hidden = !big;
+  if (big) {
+    $('#pay-note').textContent =
+      'Engagements at this size get a scoping call before any money changes hands. ' +
+      'Your configured quote is already in my inbox.';
+  }
+
+  paintFieldPrices();
+  $('#step-quote').hidden = false;
+  if (scroll) $('#step-quote').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  measure();
+}
+const row = (k, v, due = false) =>
+  el('div', { class: 'payrow' + (due ? ' due' : '') }, el('span', {}, k), el('span', {}, v));
+
+/* ---------- step 4 → payment ---------- */
+$('#pay-btn').addEventListener('click', async () => {
+  const btn = $('#pay-btn'), err = $('#pay-err');
+  err.hidden = true;
+  btn.disabled = true; btn.replaceChildren(el('span', { class: 'spinner' }), 'Opening secure checkout');
+  try {
+    const r = await fetch(`${API}/checkout`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: quoteToken }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Could not open checkout.');
+
+    if (data.invoiceSent) {
+      // Retainers activate through a Square invoice rather than a redirect.
+      // Refill #payrows in place — replacing its parent would delete the node
+      // that renderQuote() needs if the visitor configures another quote.
+      $('#payrows').replaceChildren(
+        row('Invoice sent to', data.email),
+        row('Monthly', money(data.amount) + '/mo', true));
+      $('#pay-note').textContent =
+        'Square has emailed your first invoice. Paying it starts the retainer and saves your '
+        + 'card, so every month after this one is automatic. Book your kickoff now — '
+        + 'no need to wait for the invoice to clear.';
+      $('#pay-btn').hidden = true;
+      $('#call-btn').hidden = false;
+      $('#call-btn').textContent = 'Book your kickoff call';
+      if (data.bookingUrl) $('#call-btn').dataset.url = data.bookingUrl;
+      $('#back-btn').textContent = 'Build another quote';
+      measure();
+      return;
+    }
+
+    if (!data.url) throw new Error('Could not open checkout.');
+    window.top.location.href = data.url;
+  } catch (e) {
+    err.textContent = e.message + ' — email joshua@demanddesigner.com and I will send an invoice directly.';
+    err.hidden = false;
+    btn.disabled = false; btn.replaceChildren('Continue to payment');
+  }
+});
+
+$('#call-btn').addEventListener('click', (e) => {
+  const url = e.currentTarget.dataset.url || 'https://tidycal.com/team/demand-designer';
+  window.open(url, '_blank', 'noopener');
+});
+$('#back-btn').addEventListener('click', () => {
+  $('#step-quote').hidden = true;
+  $('#step-config').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* ---------- iframe auto-height for Framer ---------- */
+function measure() {
+  requestAnimationFrame(() => {
+    const h = document.documentElement.scrollHeight;
+    parent.postMessage({ type: 'dd-quote-height', height: h }, '*');
+  });
+}
+new ResizeObserver(measure).observe(document.body);
+measure();
+</script>
+</body>
+</html>
+<script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="c5b88113-9f63-4c7e-b911-ff19db27d450" data-app-host="app.netlify.com"></script>

@@ -1,0 +1,4 @@
+# The calculator is embedded on demanddesigner.com. This origin serves the
+# iframe only, so it should never rank or be indexed on its own.
+User-agent: *
+Disallow: /
